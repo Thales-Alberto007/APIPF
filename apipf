@@ -1,0 +1,451 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: api-pf-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: api_pf
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: api-pf-backend
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/api_pf?schema=public
+      PORT: 3001
+      NODE_ENV: production
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: sh -c "cd /app && npx prisma migrate deploy && npm start"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: api-pf-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    environment:
+      - VITE_API_URL=http://localhost:3001/api
+
+volumes:
+  postgres_data:
+
+
+{
+  "name": "api-pf",
+  "version": "1.0.0",
+  "description": "Sistema completo de gerenciamento de produtos",
+  "scripts": {
+    "install:all": "cd backend && npm install && cd ../frontend && npm install",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "build:backend": "cd backend && npm run build",
+    "build:frontend": "cd frontend && npm run build",
+    "build:all": "npm run build:backend && npm run build:frontend"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
+
+
+# 🚀 Guia Rápido de Início
+
+## Setup Rápido (Desenvolvimento Local)
+
+### 1. Instalar Dependências
+
+```bash
+# Backend
+cd backend
+npm install
+
+# Frontend
+cd ../frontend
+npm install
+```
+
+### 2. Configurar Banco de Dados
+
+Crie um arquivo `.env` em `backend/`:
+```env
+DATABASE_URL="postgresql://usuario:senha@localhost:5432/api_pf?schema=public"
+PORT=3001
+NODE_ENV=development
+```
+
+### 3. Executar Migrações
+
+```bash
+cd backend
+npx prisma migrate dev
+npx prisma generate
+```
+
+### 4. Iniciar Servidores
+
+**Terminal 1 - Backend:**
+```bash
+cd backend
+npm run dev
+```
+
+**Terminal 2 - Frontend:**
+```bash
+cd frontend
+npm run dev
+```
+
+### 5. Acessar Aplicação
+
+- Frontend: http://localhost:3000
+- Backend API: http://localhost:3001
+- Prisma Studio: `cd backend && npx prisma studio`
+
+## 🐳 Setup com Docker
+
+```bash
+# Iniciar tudo com Docker Compose
+docker-compose up -d
+
+# Ver logs
+docker-compose logs -f
+
+# Parar tudo
+docker-compose down
+```
+
+## 📝 Próximos Passos
+
+1. Acesse http://localhost:3000
+2. Crie alguns produtos de teste
+3. Teste as funcionalidades de busca e filtros
+4. Explore a API em http://localhost:3001/api/products
+
+## 🔧 Comandos Úteis
+
+### Backend
+- `npm run dev` - Desenvolvimento
+- `npm run build` - Build produção
+- `npm start` - Produção
+- `npx prisma studio` - Interface visual do banco
+
+### Frontend
+- `npm run dev` - Desenvolvimento
+- `npm run build` - Build produção
+- `npm run preview` - Preview do build
+
+
+# API PF - Sistema de Gerenciamento de Produtos
+
+Sistema completo de gerenciamento de produtos com Frontend, Backend e Banco de Dados, todos deployados na nuvem.
+
+## 🚀 Tecnologias
+
+### Frontend
+- **React 18** com TypeScript
+- **Vite** para build e desenvolvimento
+- **Axios** para comunicação com API
+- **Zod** para validação de dados
+- **React Router** para navegação
+
+### Backend
+- **Node.js** com **Express**
+- **TypeScript**
+- **Prisma ORM** para gerenciamento de banco de dados
+- **Zod** para validação de dados
+- **PostgreSQL** como banco de dados
+
+## 📋 Funcionalidades
+
+### CRUD Completo
+- ✅ Criar produtos
+- ✅ Listar produtos
+- ✅ Editar produtos
+- ✅ Excluir produtos
+
+### Funcionalidades Extras
+- 🔍 Busca de produtos por nome/descrição
+- 🎯 Filtros por categoria e status (ativo/inativo)
+- 📊 Paginação de resultados
+- 🔄 Ordenação por diferentes campos (nome, preço, data)
+- ✅ Validação de dados no frontend e backend
+- 📱 Interface responsiva e moderna
+
+## 🛠️ Instalação e Configuração
+
+### Pré-requisitos
+- Node.js 20+ 
+- PostgreSQL 15+ (ou use Docker)
+- npm ou yarn
+
+### 1. Clone o repositório
+```bash
+git clone <seu-repositorio>
+cd ApiPf
+```
+
+### 2. Configure o Backend
+
+```bash
+cd backend
+npm install
+```
+
+Crie um arquivo `.env` na pasta `backend`:
+```env
+DATABASE_URL="postgresql://usuario:senha@localhost:5432/api_pf?schema=public"
+PORT=3001
+NODE_ENV=development
+```
+
+Execute as migrações do Prisma:
+```bash
+npx prisma migrate dev
+npx prisma generate
+```
+
+Inicie o servidor:
+```bash
+npm run dev
+```
+
+### 3. Configure o Frontend
+
+```bash
+cd frontend
+npm install
+```
+
+Crie um arquivo `.env` na pasta `frontend` (opcional, se a API não estiver em localhost:3001):
+```env
+VITE_API_URL=http://localhost:3001/api
+```
+
+Inicie o servidor de desenvolvimento:
+```bash
+npm run dev
+```
+
+### 4. Usando Docker (Recomendado)
+
+Para rodar tudo com Docker Compose:
+
+```bash
+docker-compose up -d
+```
+
+Isso irá:
+- Criar um container PostgreSQL
+- Buildar e iniciar o backend
+- Buildar e iniciar o frontend
+- Executar as migrações automaticamente
+
+## 📦 Deploy na Nuvem
+
+### Opção 1: Deploy Manual
+
+#### Backend (ex: Railway, Render, Heroku)
+1. Configure a variável de ambiente `DATABASE_URL` com sua conexão PostgreSQL
+2. Configure `PORT` (geralmente fornecido pela plataforma)
+3. Execute `npx prisma migrate deploy` após o deploy
+4. Build: `npm run build`
+5. Start: `npm start`
+
+#### Frontend (ex: Vercel, Netlify)
+1. Configure a variável de ambiente `VITE_API_URL` com a URL da sua API
+2. Build: `npm run build`
+3. Deploy da pasta `dist`
+
+### Opção 2: Deploy com Docker
+
+#### Backend
+```bash
+cd backend
+docker build -t api-pf-backend .
+docker run -p 3001:3001 -e DATABASE_URL="sua-url" -e PORT=3001 api-pf-backend
+```
+
+#### Frontend
+```bash
+cd frontend
+docker build -t api-pf-frontend .
+docker run -p 80:80 api-pf-frontend
+```
+
+### Opção 3: Plataformas Cloud
+
+#### Railway
+- Conecte seu repositório
+- Configure as variáveis de ambiente
+- Railway detecta automaticamente Dockerfiles
+
+#### Render
+- Conecte seu repositório
+- Configure como "Web Service"
+- Use os Dockerfiles fornecidos
+
+#### Vercel (Frontend)
+- Conecte o repositório
+- Configure `VITE_API_URL`
+- Deploy automático
+
+## 📁 Estrutura do Projeto
+
+```
+ApiPf/
+├── backend/
+│   ├── src/
+│   │   ├── controllers/    # Controladores
+│   │   ├── services/        # Lógica de negócio
+│   │   ├── routes/          # Rotas da API
+│   │   ├── schemas/         # Schemas Zod
+│   │   ├── middlewares/     # Middlewares
+│   │   └── server.ts        # Entrada do servidor
+│   ├── prisma/
+│   │   └── schema.prisma    # Schema do banco
+│   ├── Dockerfile
+│   └── package.json
+├── frontend/
+│   ├── src/
+│   │   ├── components/      # Componentes React
+│   │   ├── pages/           # Páginas
+│   │   ├── services/        # Serviços API
+│   │   ├── schemas/          # Schemas Zod
+│   │   ├── types/           # Tipos TypeScript
+│   │   └── App.tsx          # App principal
+│   ├── Dockerfile
+│   └── package.json
+├── backend/
+│   └── prisma/
+│       └── schema.prisma    # Schema do banco de dados
+└── docker-compose.yml
+```
+
+## 🔧 Scripts Disponíveis
+
+### Backend
+- `npm run dev` - Inicia em modo desenvolvimento
+- `npm run build` - Compila TypeScript
+- `npm start` - Inicia produção
+- `npm run prisma:generate` - Gera Prisma Client
+- `npm run prisma:migrate` - Executa migrações
+- `npm run prisma:studio` - Abre Prisma Studio
+
+### Frontend
+- `npm run dev` - Inicia em modo desenvolvimento
+- `npm run build` - Build para produção
+- `npm run preview` - Preview do build
+
+## 🗄️ Banco de Dados
+
+O schema do Prisma define a tabela `Product` com os seguintes campos:
+- `id` (UUID)
+- `name` (String)
+- `description` (String, opcional)
+- `price` (Float)
+- `category` (String)
+- `stock` (Int)
+- `active` (Boolean)
+- `createdAt` (DateTime)
+- `updatedAt` (DateTime)
+
+## 🔐 Validação
+
+Tanto o frontend quanto o backend utilizam **Zod** para validação:
+- Nome: obrigatório, máximo 200 caracteres
+- Descrição: opcional, máximo 1000 caracteres
+- Preço: obrigatório, deve ser positivo
+- Categoria: obrigatória
+- Estoque: obrigatório, não pode ser negativo
+
+## 📝 API Endpoints
+
+### Produtos
+- `GET /api/products` - Lista produtos (com paginação e filtros)
+- `GET /api/products/search?q=termo` - Busca produtos
+- `GET /api/products/:id` - Busca produto por ID
+- `POST /api/products` - Cria produto
+- `PUT /api/products/:id` - Atualiza produto
+- `DELETE /api/products/:id` - Deleta produto
+
+### Health Check
+- `GET /health` - Verifica status da API
+
+## 🎨 Interface
+
+A interface inclui:
+- Listagem de produtos com tabela responsiva
+- Formulário de criação/edição
+- Barra de busca
+- Filtros por categoria e status
+- Ordenação por diferentes campos
+- Paginação
+- Feedback visual de erros
+
+## 📄 Licença
+
+Este projeto é de código aberto e está disponível sob a licença MIT.
+
+## 🤝 Contribuindo
+
+Contribuições são bem-vindas! Sinta-se à vontade para abrir issues e pull requests.
+
+
+# Dependencies
+node_modules/
+*/node_modules/
+
+# Build outputs
+dist/
+build/
+*/dist/
+*/build/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+*/.env
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Prisma
+prisma/migrations/
+
+# Docker
+.docker/
+
